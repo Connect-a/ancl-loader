@@ -1,0 +1,17 @@
+[
+  { "prefix": "gr", "sources": ["gr_pb.png", "gr_pc.png", "gr_pf.png"] },
+  { "prefix": "gr", "sources": ["gr_pb.png", "gr_pc.png", "gr_pe.png", "gr_pf.png"] },
+  { "prefix": "gr", "sources": ["gr_pb.png", "gr_pc.png"] },
+  { "prefix": "gr", "sources": ["gr_pb.png", "gr_pc.png", "gr_pe.png"] },
+  { "prefix": "gr", "sources": ["gr_pc.png"] },
+  { "prefix": "gr", "sources": ["gr_pc.png", "gr_pe.png"] },
+  { "prefix": "gr", "sources": ["gr_pc.png", "gr_pf.png"] },
+  { "prefix": "gr", "sources": ["gr_pc.png", "gr_pe.png", "gr_pf.png"] },
+  { "prefix": "st", "sources": ["st_99.png", "st_01.png"] },
+  { "prefix": "st", "sources": ["st_99.png", "st_02.png"] },
+  { "prefix": "st", "sources": ["st_99.png", "st_03.png"] },
+  { "prefix": "st", "sources": ["st_99.png", "st_04.png"] },
+  { "prefix": "st", "sources": ["st_99.png", "st_05.png"] },
+  { "prefix": "st", "sources": ["st_99.png", "st_06.png"] },
+  { "prefix": "st", "sources": ["st_99.png", "st_07.png"] }
+]

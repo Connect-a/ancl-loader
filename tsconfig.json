@@ -1,11 +1,8 @@
 {
-  "files": [],
-  "references": [
-    {
-      "path": "./tsconfig.node.json"
-    },
-    {
-      "path": "./tsconfig.app.json"
-    }
-  ]
+  "extends": "./.wxt/tsconfig.json",
+  "compilerOptions": {
+    "noUncheckedIndexedAccess": true,
+    "types": ["chrome", "wicg-file-system-access"]
+  },
+  "include": ["env.d.ts", "src/**/*", "src/**/*.vue", "src/**/*.json", ".wxt/wxt.d.ts"]
 }
