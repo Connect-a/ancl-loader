@@ -1,46 +1,54 @@
- # This workflow will do a clean installation of node dependencies, cache/restore them, build the source code and run tests across different versions of node
-# For more information see: https://help.github.com/actions/language-and-framework-guides/using-nodejs-with-github-actions
-
 name: Release stable
 
 on:
   push:
-    branches:
-      - master
     tags:
-      - 'v*'
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
-
     runs-on: ubuntu-latest
-
-    strategy:
-      matrix:
-        node-version: ['20.x']
-        # See supported Node.js release schedule at https://nodejs.org/en/about/releases/
-
+    timeout-minutes: 15
     steps:
-    - uses: actions/checkout@v4
-    - name: Use Node.js ${{ matrix.node-version }}
-      uses: actions/setup-node@v4
-      with:
-        node-version: ${{ matrix.node-version }}
-        cache: 'npm'
-    - run: npm ci
-    - run: npm run build
-    #     - run: npm test
-    - name: get-npm-version
-      id: package-version
-      uses: martinbeentjes/npm-get-version-action@main
-    - name: Zip output
-      run: |
-        zip -r ancl-loader${{ steps.package-version.outputs.current-version }}.zip dist-main/*
-    - name: Create GitHub Release
-      uses: softprops/action-gh-release@v2
-      with:
-        token: ${{ secrets.GITHUB_TOKEN }}
-        tag_name: ${{ steps.package-version.outputs.current-version }}
-        name: ${{ steps.package-version.outputs.current-version }}
-        draft: true
-        files: ancl-loader${{ steps.package-version.outputs.current-version }}.zip
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: 'npm'
+      - name: Check tag matches package.json version
+        if: github.event_name == 'push'
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "${GITHUB_REF_NAME#v}" != "$version" ]; then
+            echo "::error::タグ${GITHUB_REF_NAME}とpackage.jsonのversion（${version}）が一致しない。"
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm run check:ci
+      - run: npm run build
+      - name: Zip dist-main
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          cp -r .output/chrome-mv3 dist-main
+          zip -r "ancl-loader${version}.zip" dist-main
+      - name: Upload zip (manual run)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-zip
+          path: ancl-loader*.zip
+          if-no-files-found: error
+      - name: Create GitHub Release
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@v3
+        with:
+          draft: true
+          files: ancl-loader*.zip

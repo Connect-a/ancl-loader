@@ -1,0 +1,71 @@
+/* NOTE: レイヤーの順番はsrc/entrypoints/app/index.htmlで宣言している。 */
+@layer app-reset {
+  /* NOTE: ブラウザ既定の上下margin（1em前後）を打ち消す。Vuetifyのリセットが扱わないので、ここで打ち消す。 */
+  ul,
+  ol,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  p {
+    margin: 0;
+  }
+  /* NOTE: Vuetifyのリセットが扱わないので、折りたたみの見出しにクリックできることを示すカーソルをここで足す。 */
+  summary {
+    cursor: pointer;
+  }
+}
+
+@layer app-base {
+  :root {
+    --preview-height: 320px;
+  }
+
+  /* NOTE: ZIPビューアーの素のselect用。Vuetifyの部品ではないのでVuetifyのスタイルが当たらない。 */
+  select {
+    width: 100%;
+    appearance: auto;
+    border-style: none;
+    background-color: snow;
+    color: dimgray;
+  }
+
+  .plain-list {
+    list-style: none;
+    padding: 0;
+  }
+
+  .object-cover {
+    object-fit: cover;
+  }
+
+  .thumb-16x9 {
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+  }
+
+  .btn-reset {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .link-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: rgb(var(--v-theme-link));
+    text-decoration: underline;
+  }
+
+  .cover-layer {
+    position: absolute;
+    inset: 0;
+  }
+
+  .filter-legend {
+    min-block-size: 40px;
+  }
+}
