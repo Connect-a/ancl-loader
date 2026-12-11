@@ -12,12 +12,13 @@ import { getRequestKey, type ZipCompleteness } from '@/repository/home/homeLayou
 import { toErrorMessage } from '@/utils/errorUtils';
 import { formatSize } from '@/utils/textFormat';
 import { createRequestCircuit, GameRequestError, type RequestCircuit } from '@/repository/gameServer/serverClient';
-import { isDirectoryPickerSupported, useHomeDirStore } from '@/store/homeDirStore';
+import { useHomeDirStore } from '@/store/homeDirStore';
 
 export type DownloadOutcome =
   | { kind: 'done'; result: DownloadResult }
   | { kind: 'cancelled'; partial: DownloadResult | null }
   | { kind: 'busy' }
+  | { kind: 'noSaveTarget' }
   | { kind: 'failed'; message: string; partial: DownloadResult | null };
 
 export type DownloadSummary = { message: string; isClean: boolean };
@@ -53,7 +54,7 @@ const isCleanResult = (result: DownloadResult): boolean => {
 
 export const getDownloadSummary = (outcome: DownloadOutcome): DownloadSummary | null => {
   if (outcome.kind === 'done') return { message: describeDownloadResult(outcome.result), isClean: isCleanResult(outcome.result) };
-  if (outcome.kind === 'busy') return null;
+  if (outcome.kind === 'busy' || outcome.kind === 'noSaveTarget') return null;
   if (outcome.kind === 'cancelled' && !outcome.partial) return { message: '中止しました。', isClean: false };
   if (!outcome.partial) return null;
   return { message: `中止しました。${describeDownloadResult(outcome.partial)}`, isClean: false };
@@ -74,12 +75,6 @@ export const useDownloadStore = defineStore('download', () => {
   const getProgress = (request: DownloadRequest): DownloadProgress | null =>
     working.value?.key === getRequestKey(request) ? working.value.progress : null;
 
-  const getHomeDirRequiredMessage = (): string => {
-    if (!isDirectoryPickerSupported) return 'このブラウザはホームディレクトリへの保存に対応していないため、ダウンロードできません。';
-    if (!home.dirName) return 'ダウンロードにはホームディレクトリが必要です。フォルダプレイヤーでホームディレクトリを選択してください。';
-    return 'ホームディレクトリへの書き込みが許可されていません。許可してからお試しください。';
-  };
-
   const download = async (request: DownloadRequest): Promise<DownloadOutcome> => {
     if (working.value) return { kind: 'busy' };
     const key = getRequestKey(request);
@@ -89,7 +84,7 @@ export const useDownloadStore = defineStore('download', () => {
     try {
       // NOTE: 保存先の権限要求はクリック直後でないと通らないため、データを読む前に確保する。
       const saver = await home.acquireSaver();
-      if (!saver) return { kind: 'failed', message: getHomeDirRequiredMessage(), partial: null };
+      if (!saver) return { kind: 'noSaveTarget' };
       const result = await executeRequest(request, saver, {
         circuit: own,
         isRetryingRejected: true,

@@ -34,8 +34,6 @@ type BulkDownloadOrigin = BulkDownloadJob['origin'];
 
 type BulkDownloadJobCommand = 'bulkDownload/stop' | 'bulkDownload/clear';
 
-export const STORY_CHARA_HOME_REQUIRED_MESSAGE = 'ストーリーキャラDLは、ホームディレクトリを選択して許可すると使えます';
-
 const toBulkDownloadRow = (item: BulkDownloadItem, result: BulkDownloadItemResult | null): BulkDownloadRow => ({
   id: item.id,
   name: item.name,
@@ -114,7 +112,7 @@ export const useBulkDownloadStore = defineStore('bulkDownload', () => {
 
   const scanStoryGuests = async (): Promise<StoryGuestScan> => {
     await home.waitUntilIndexed();
-    if (!home.usableRoot) return { ok: false, message: STORY_CHARA_HOME_REQUIRED_MESSAGE };
+    if (!home.usableRoot) return { ok: false, message: 'ホームディレクトリを読み込めないため、ストーリーキャラを走査できません。' };
     if (home.indexFailure) {
       return { ok: false, message: `ホームディレクトリの読み込みに失敗したため、ストーリーキャラを走査できません。${home.indexFailure}` };
     }

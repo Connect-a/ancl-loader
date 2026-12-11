@@ -9,7 +9,7 @@ import BulkDownloadStatus from '@/components/bulkDownload/BulkDownloadStatus.vue
 import { resolveEntrySortMode, useUiPrefsStore, type EntrySortMode } from '@/store/settingsStore';
 import { useHomeDirStore } from '@/store/homeDirStore';
 import { getDownloadAlertMessage, getDownloadSummary, useDownloadStore, type DownloadSummary } from '@/store/downloadStore';
-import { STORY_CHARA_HOME_REQUIRED_MESSAGE, useBulkDownloadStore } from '@/store/bulkDownloadStore';
+import { useBulkDownloadStore } from '@/store/bulkDownloadStore';
 import type { OkOrFailure } from '@/utils/errorUtils';
 import { warnOnRejection } from '@/utils/asyncControl';
 import type { DownloadRequest } from '@/domain/download/downloadPlan';
@@ -42,7 +42,6 @@ const storyScanPercent = computed(() => {
   return (scan.done / scan.total) * 100;
 });
 const bulkDownloadBlocker = computed(() => {
-  if (!home.usableRoot) return STORY_CHARA_HOME_REQUIRED_MESSAGE;
   if (bulkDownload.isActive) return '一括ダウンロードの実行中は開始できません。終わってからお試しください。';
   return '';
 });
@@ -75,7 +74,10 @@ const alertIfFailed = (res: OkOrFailure) => {
   if (!res.ok) alert(res.message);
 };
 
-const downloadStoryCharas = async () => alertIfFailed(await bulkDownload.startStoryCharas(isOverwritingStoryCharas.value));
+const downloadStoryCharas = async () => {
+  if (!(await home.ensureWritable())) return;
+  alertIfFailed(await bulkDownload.startStoryCharas(isOverwritingStoryCharas.value));
+};
 
 watch(
   () => home.entryScan,
@@ -103,7 +105,7 @@ watch(
             <DownloadConfirmButton label="共有リソースDL" :is-loading="isSharedLoading" :is-disabled="downloadStore.isBusy" @execute="downloadShared">
               <template #description>
                 ストーリーの共有リソース（BGM/SE/エモーティコン等）を取得し、ホームディレクトリの<code>_共有リソース/</code>配下にカテゴリ別のフォルダで保存します。<br />
-                保存済みのファイルは取得せず、足りないものだけを取得します。ホームディレクトリの選択と許可が必要です。
+                保存済みのファイルは取得せず、足りないものだけを取得します。
               </template>
             </DownloadConfirmButton>
             <DownloadConfirmButton

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useRoute, useRouter } from 'vue-router';
 import MainHeader from '@/components/MainHeader.vue';
+import HomeDirRequiredDialog from '@/components/HomeDirRequiredDialog.vue';
 import { useGameStore } from '@/store/gameStore';
 import { mdiChevronUp } from '@mdi/js';
 import { ref, computed, watch, onMounted } from 'vue';
@@ -166,6 +167,7 @@ watch(
           </v-card-actions>
         </v-card>
       </v-dialog>
+      <HomeDirRequiredDialog />
     </v-main>
   </v-app>
 </template>

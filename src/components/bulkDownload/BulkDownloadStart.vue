@@ -15,6 +15,7 @@ import { COMPLETENESS_LABELS } from '@/repository/home/homeLayout';
 import { useBulkDownloadStore, type BulkDownloadScope } from '@/store/bulkDownloadStore';
 import { TOKEN_ERROR_MESSAGE } from '@/repository/gameServer/gameSession';
 import { useGameStore } from '@/store/gameStore';
+import { useHomeDirStore } from '@/store/homeDirStore';
 import { resolveBulkDownloadUnlockedMode, useUiPrefsStore, type BulkDownloadUnlockedMode } from '@/store/settingsStore';
 import HomeDirSelect from '@/components/HomeDirSelect.vue';
 import BulkDownloadStatus from '@/components/bulkDownload/BulkDownloadStatus.vue';
@@ -32,6 +33,7 @@ const props = defineProps<{
 
 const bulkDownload = useBulkDownloadStore();
 const gameStore = useGameStore();
+const home = useHomeDirStore();
 const uiPrefsStore = useUiPrefsStore();
 
 const isOpen = ref(false);
@@ -110,6 +112,7 @@ const requestBulkDownloadStart = async () => {
   if (!queueItems.value.length) return;
   isStarting.value = true;
   try {
+    if (!(await home.ensureWritable())) return;
     const res = await bulkDownload.start({
       origin: props.origin,
       label: scope.value?.label ?? '',

@@ -4,7 +4,7 @@ import { mdiPlay } from '@mdi/js';
 import { getNowSec } from '@/utils/clock';
 import { useGameStore } from '@/store/gameStore';
 import { useUiPrefsStore } from '@/store/settingsStore';
-import { SAVED_STATE_UNAVAILABLE_HINT, useHomeDirStore } from '@/store/homeDirStore';
+import { useHomeDirStore } from '@/store/homeDirStore';
 import DownloadButton from '@/components/DownloadButton.vue';
 import BulkDownloadStart from '@/components/bulkDownload/BulkDownloadStart.vue';
 import type { AsmrRow } from '@/domain/listing/listRows';
@@ -29,16 +29,17 @@ const nowSec = getNowSec();
 const loadingSampleIds = shallowReactive(new Set<string>());
 const sampleUrls = ref(new Map<string, string>());
 
-const isNotDownloadedOnly = computed({
-  get: () => uiPrefsStore.uiPrefs.asmrList?.isNotDownloadedOnly ?? false,
-  set: (value: boolean) => uiPrefsStore.setUiPref('asmrList', { isNotDownloadedOnly: value }),
-});
+const isNotDownloadedOnly = computed(() => (uiPrefsStore.uiPrefs.asmrList?.isNotDownloadedOnly ?? false) && home.isIndexed);
+
+const setNotDownloadedOnly = async (value: boolean | null) => {
+  const isChecking = value === true;
+  if (isChecking && !(await home.ensureIndexed())) return;
+  uiPrefsStore.setUiPref('asmrList', { isNotDownloadedOnly: isChecking });
+};
 const rows = computed((): ReadonlyArray<AsmrRow> => gameStore.views.asmrList ?? []);
 const isListLoading = computed(() => gameStore.views.asmrList === undefined);
 const items = computed(() =>
-  rows.value
-    .filter((x) => !isNotDownloadedOnly.value || !home.isIndexed || !home.getSavedCompleteness('asmr', x.id))
-    .map((x) => ({ ...x, badge: getPurchaseBadge(x) })),
+  rows.value.filter((x) => !isNotDownloadedOnly.value || !home.getSavedCompleteness('asmr', x.id)).map((x) => ({ ...x, badge: getPurchaseBadge(x) })),
 );
 
 const bulkDownloadScopes: ReadonlyArray<BulkDownloadScope> = [
@@ -99,11 +100,9 @@ const playSample = async (row: AsmrRow): Promise<void> => {
         <v-card>
           <div class="d-flex align-center ga-2 flex-wrap px-4 py-2">
             <v-checkbox
-              v-model="isNotDownloadedOnly"
+              :model-value="isNotDownloadedOnly"
               label="未ダウンロードのみ表示"
-              :disabled="!home.isIndexed"
-              :hint="home.isIndexed ? undefined : SAVED_STATE_UNAVAILABLE_HINT"
-              persistent-hint
+              @update:model-value="setNotDownloadedOnly"
               hide-details="auto"
             />
             <v-spacer />
