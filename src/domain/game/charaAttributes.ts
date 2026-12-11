@@ -47,7 +47,7 @@ export interface AttributeIcon {
 
 export type StatMode = 'base' | 'current' | 'max';
 
-type DetailFilterFlagKey = { [K in keyof DetailFilter]: DetailFilter[K] extends boolean ? K : never }[keyof DetailFilter];
+export type DetailFilterFlagKey = { [K in keyof DetailFilter]: DetailFilter[K] extends boolean ? K : never }[keyof DetailFilter];
 type DetailFilterFlag = { key: DetailFilterFlagKey; label: string; summaryLabel: string };
 
 type GrowthCostSource = Pick<Character, 'max_rarity' | 'star6_cost_id' | 'star6_req_cost' | 'star6_req_awake' | 'star6_req_star6'>;

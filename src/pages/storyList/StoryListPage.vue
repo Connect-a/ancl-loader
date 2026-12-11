@@ -8,7 +8,7 @@ import type { StoryTab } from '@/repository/gameData/gameTypes';
 import type { BulkDownloadScope } from '@/store/bulkDownloadStore';
 import { useGameStore } from '@/store/gameStore';
 import { useUiPrefsStore } from '@/store/settingsStore';
-import { SAVED_STATE_UNAVAILABLE_HINT, useHomeDirStore } from '@/store/homeDirStore';
+import { useHomeDirStore } from '@/store/homeDirStore';
 import { resolveContentKind } from '@/domain/backgroundContract';
 import DownloadButton from '@/components/DownloadButton.vue';
 import StoryLineList from '@/components/StoryLineList.vue';
@@ -21,10 +21,13 @@ const home = useHomeDirStore();
 
 const tab = ref<StoryTab>('main');
 
-const isNotDownloadedOnly = computed({
-  get: () => uiPrefsStore.uiPrefs.storyList?.isNotDownloadedOnly ?? false,
-  set: (value: boolean) => uiPrefsStore.setUiPref('storyList', { isNotDownloadedOnly: value }),
-});
+const isNotDownloadedOnly = computed(() => (uiPrefsStore.uiPrefs.storyList?.isNotDownloadedOnly ?? false) && home.isIndexed);
+
+const setNotDownloadedOnly = async (value: boolean | null) => {
+  const isChecking = value === true;
+  if (isChecking && !(await home.ensureIndexed())) return;
+  uiPrefsStore.setUiPref('storyList', { isNotDownloadedOnly: isChecking });
+};
 
 const sections = computed((): ReadonlyArray<SectionRow> => gameStore.views.storyList?.[tab.value] ?? []);
 const isListLoading = computed(() => gameStore.views.storyList === undefined);
@@ -41,9 +44,7 @@ const bulkDownloadScopes = computed((): Array<BulkDownloadScope> => [
   },
 ]);
 
-const items = computed(() =>
-  sections.value.filter((x) => !isNotDownloadedOnly.value || !home.isIndexed || !home.getSavedCompleteness(contentKind.value, x.id)),
-);
+const items = computed(() => sections.value.filter((x) => !isNotDownloadedOnly.value || !home.getSavedCompleteness(contentKind.value, x.id)));
 </script>
 
 <template>
@@ -76,11 +77,9 @@ const items = computed(() =>
           </v-tabs>
           <div class="d-flex align-center ga-2 flex-wrap px-4 py-2">
             <v-checkbox
-              v-model="isNotDownloadedOnly"
+              :model-value="isNotDownloadedOnly"
               label="未ダウンロードのみ表示"
-              :disabled="!home.isIndexed"
-              :hint="home.isIndexed ? undefined : SAVED_STATE_UNAVAILABLE_HINT"
-              persistent-hint
+              @update:model-value="setNotDownloadedOnly"
               hide-details="auto"
             />
             <v-spacer />

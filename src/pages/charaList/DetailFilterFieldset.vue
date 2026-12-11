@@ -9,11 +9,14 @@ import {
   createDefaultDetailFilter,
   detailFilterFlags,
   type DetailFilter,
+  type DetailFilterFlagKey,
   type AttributeIcon,
 } from '@/domain/game/charaAttributes';
-import { SAVED_STATE_UNAVAILABLE_HINT, useHomeDirStore } from '@/store/homeDirStore';
+import { useHomeDirStore } from '@/store/homeDirStore';
 
 type SummaryItem = { kind: 'icon'; icon: AttributeIcon } | { kind: 'text'; label: string };
+
+const SAVED_STATE_FLAG_KEY: DetailFilterFlagKey = 'isOnlyUndownloaded';
 
 defineProps<{ maxRarity: number }>();
 const detailFilter = defineModel<DetailFilter>('filter', { required: true });
@@ -22,16 +25,16 @@ const isOpen = defineModel<boolean>('isOpen', { required: true });
 const home = useHomeDirStore();
 
 const flagCheckboxes = computed(() =>
-  detailFilterFlags.map((flag) => {
-    const isUnavailable = flag.key === 'isOnlyUndownloaded' && !home.isIndexed;
-    return { ...flag, isUnavailable, hint: isUnavailable ? SAVED_STATE_UNAVAILABLE_HINT : undefined };
-  }),
+  detailFilterFlags.map((flag) => ({
+    ...flag,
+    isChecked: detailFilter.value[flag.key] && (flag.key !== SAVED_STATE_FLAG_KEY || home.isIndexed),
+  })),
 );
 
 const filterSummaryGroups = computed(() => {
   const f = detailFilter.value;
   const groups: Array<Array<SummaryItem>> = flagCheckboxes.value
-    .filter((flag) => f[flag.key] && !flag.isUnavailable)
+    .filter((flag) => flag.isChecked)
     .map((flag) => [{ kind: 'text', label: flag.summaryLabel }]);
   const buildIcons = (keys: Array<number>, map: Map<number, AttributeIcon>) =>
     keys.flatMap((k) => {
@@ -48,6 +51,12 @@ const filterSummaryGroups = computed(() => {
 });
 
 const hasActiveFilter = computed(() => filterSummaryGroups.value.length > 0);
+
+const setFlag = async (key: DetailFilterFlagKey, value: boolean | null) => {
+  const isChecking = value === true;
+  if (isChecking && key === SAVED_STATE_FLAG_KEY && !(await home.ensureIndexed())) return;
+  detailFilter.value[key] = isChecking;
+};
 
 const resetFilter = () => {
   Object.assign(detailFilter.value, createDefaultDetailFilter());
@@ -82,10 +91,8 @@ const resetFilter = () => {
           v-for="flag in flagCheckboxes"
           :key="flag.key"
           :label="flag.label"
-          v-model="detailFilter[flag.key]"
-          :disabled="flag.isUnavailable"
-          :hint="flag.hint"
-          persistent-hint
+          :model-value="flag.isChecked"
+          @update:model-value="setFlag(flag.key, $event)"
           hide-details="auto"
         />
       </div>

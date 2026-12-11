@@ -30,8 +30,6 @@ import { DirectorySource } from '@/repository/home/assetSources';
 
 export const isDirectoryPickerSupported = 'showDirectoryPicker' in window;
 
-export const SAVED_STATE_UNAVAILABLE_HINT = 'ホームディレクトリを読み込むと使えます。';
-
 const describeFailure = (label: string, e: unknown): string => `${label}: ${toErrorMessage(e)}`;
 
 export const useHomeDirStore = defineStore('homeDir', () => {
@@ -40,12 +38,14 @@ export const useHomeDirStore = defineStore('homeDir', () => {
   const isScanning = ref(false);
   const handleFailure = ref('');
   const indexFailure = ref('');
+  const isAccessPromptOpen = ref(false);
 
   const entryCache = new WeakMap<FileSystemFileHandle, HomeZipEntry | null>();
 
   // NOTE: 走査の途中に届いた差分は走査結果の上に当てる必要がある。
   let indexing: Promise<void> = Promise.resolve();
   let indexGeneration = 0;
+  let accessPromptWaiters: Array<(isWritable: boolean) => void> = [];
 
   const dirName = computed(() => {
     const current = access.value;
@@ -180,9 +180,29 @@ export const useHomeDirStore = defineStore('homeDir', () => {
     }
   };
 
-  const acquireSaver = async (): Promise<DirectorySaver | null> => {
+  const ensureWritable = async (): Promise<boolean> => {
     await accessReady;
-    if (!(await requestAccess()) || !usableRoot.value) return null;
+    await requestPermission();
+    if (isGranted.value) return true;
+    isAccessPromptOpen.value = true;
+    return new Promise((resolve) => accessPromptWaiters.push(resolve));
+  };
+
+  const closeAccessPrompt = (): void => {
+    isAccessPromptOpen.value = false;
+    const waiters = accessPromptWaiters;
+    accessPromptWaiters = [];
+    for (const resolve of waiters) resolve(isGranted.value);
+  };
+
+  const ensureIndexed = async (): Promise<boolean> => {
+    if (!(await ensureWritable())) return false;
+    await indexing;
+    return isIndexed.value;
+  };
+
+  const acquireSaver = async (): Promise<DirectorySaver | null> => {
+    if (!(await ensureWritable()) || !usableRoot.value) return null;
     return new DirectorySaver(usableRoot.value);
   };
 
@@ -220,8 +240,12 @@ export const useHomeDirStore = defineStore('homeDir', () => {
     failureMessage,
     indexFailure,
     isEmpty,
+    isAccessPromptOpen,
     select,
     requestPermission,
+    ensureWritable,
+    ensureIndexed,
+    closeAccessPrompt,
     acquireSaver,
     clear,
     waitUntilIndexed,
